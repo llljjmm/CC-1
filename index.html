@@ -1,0 +1,144 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的课表</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,sans-serif;margin:0;background:linear-gradient(180deg,#e8eef7 0%,#f5f6fa 100%);min-height:100vh;color:#2c3e50}
+header{background:linear-gradient(135deg,#4a7dbe 0%,#6a5acd 100%);color:#fff;padding:20px 16px 26px;border-radius:0 0 24px 24px;box-shadow:0 4px 16px rgba(74,125,190,.3)}
+header .row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+header h1{margin:0;font-size:20px;font-weight:600;letter-spacing:1px}
+header .sub{margin-top:4px;font-size:12px;opacity:.85}
+.tip{font-size:13px;opacity:.95;text-align:right;white-space:nowrap;padding-bottom:2px}
+.bar{position:sticky;top:0;z-index:9;margin:-14px 12px 0;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-radius:14px;box-shadow:0 3px 12px rgba(0,0,0,.08);display:flex;align-items:center;justify-content:space-between;padding:8px 10px}
+.bar b{font-size:15px}
+.bar .btns{display:flex;gap:6px}
+button{border:none;background:linear-gradient(135deg,#4a7dbe,#6a5acd);color:#fff;height:34px;border-radius:10px;font-size:15px;cursor:pointer;box-shadow:0 2px 6px rgba(74,125,190,.35)}
+.barr{width:38px}
+.todaybtn{padding:0 12px;font-size:13px}
+button:active{transform:scale(.92)}
+.wrap{margin:10px 12px 20px;background:#fff;border-radius:16px;box-shadow:0 3px 14px rgba(0,0,0,.07);padding:6px;overflow:hidden}
+table{border-collapse:separate;border-spacing:2px;width:100%;table-layout:fixed}
+th{font-size:10px;padding:5px 0;border-radius:8px;background:#f0f4fa;color:#5a6b85;font-weight:600}
+th .dt{font-size:9px;color:#9aa7bd;font-weight:400}
+th.today{background:linear-gradient(135deg,#ff9a56,#ff6b9d);color:#fff}
+th.today .dt{color:rgba(255,255,255,.85)}
+td{height:44px;border-radius:8px;background:#f7f9fc;font-size:9px;text-align:center;vertical-align:top;padding:1px}
+td.today{background:#fff4e3;box-shadow:inset 0 0 0 1.5px #ffc98a}
+td.sec{background:transparent;color:#b3bfd1;padding-top:6px;width:30px}
+td.sec .no{font-size:12px;font-weight:700}
+td.sec .tm{display:none}
+.c{border-radius:8px;padding:3px 1px;color:#fff;font-size:9px;line-height:1.4;height:100%;display:flex;flex-direction:column;justify-content:center;gap:1px;box-shadow:0 2px 5px rgba(0,0,0,.15);overflow:hidden}
+.c b{font-size:9.5px}
+.c span{opacity:.92;font-size:8px}
+.c1{background:linear-gradient(135deg,#ff6b6b,#ee5253)}
+.c2{background:linear-gradient(135deg,#ffa751,#e67e22)}
+.c3{background:linear-gradient(135deg,#a29bfe,#8e44ad)}
+.c4{background:linear-gradient(135deg,#1dd1a1,#10ac84)}
+.c5{background:linear-gradient(135deg,#54a0ff,#2e86de)}
+.c6{background:linear-gradient(135deg,#2ed573,#27ae60)}
+.c7{background:linear-gradient(135deg,#ff9f43,#d35400)}
+.empty{text-align:center;padding:24px;color:#b3bfd1;font-size:13px}
+.foot{text-align:center;font-size:10px;color:#c3cad6;padding:0 16px 30px}
+.now{animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,107,157,.4)}50%{box-shadow:0 0 0 6px rgba(255,107,157,0)}}
+</style></head><body>
+<header>
+ <div class="row">
+  <div>
+   <h1>📅 我的课表</h1>
+   <div class="sub">2026-2027学年 第1学期 · 计算机(中高)2611</div>
+  </div>
+  <div id="tip" class="tip"></div>
+ </div>
+</header>
+<div class="bar">
+ <div class="btns"><button class="barr" onclick="setWeek(w-1)">←</button></div>
+ <b id="wk"></b>
+ <div class="btns">
+  <button class="todaybtn" onclick="goToday()">今天</button>
+  <button class="barr" onclick="setWeek(w+1)">→</button>
+ </div>
+</div>
+<div class="wrap" id="grid"></div>
+<div class="foot">军事理论 / 职业美育 / 创新创业教育 / 国家安全教育 / 军事技能训练 / 大学国文(上) 为不排课时间课程</div>
+<script>
+const FIRST=new Date(2026,7,31), TOTAL=20;
+const TIMES=["08:00","08:55","10:00","10:55","14:30","15:25","16:25","17:15","19:15","20:01"];
+const ENDTIME={1:"08:50",2:"09:45",3:"10:50",4:"11:45",5:"15:20",6:"16:15",7:"17:10",8:"18:00",9:"20:00",10:"20:46"};
+const courses=[
+{d:1,s:1,e:2,n:"python程序设计",r:"江尚智楼306",t:"庄芳芳",w:[19,20]},
+{d:1,s:1,e:4,n:"python程序设计",r:"江尚智楼306",t:"庄芳芳",w:[7,8,9,10,11,12,13,15,16,17,18]},
+{d:2,s:1,e:2,n:"形势与政策",r:"江创新楼306",t:"孙晓琳",w:[15]},
+{d:2,s:3,e:4,n:"思想道德与法治",r:"江敏行楼508",t:"孙晓琳",w:[7,8,9,10,11,12]},
+{d:2,s:3,e:4,n:"大学生心理健康教育",r:"江创新楼307",t:"杨彦川",w:[13,15]},
+{d:2,s:5,e:8,n:"计算机网络",r:"江敏行楼307",t:"毛振寰",w:[7,8,9,10,11,12,13,15,16,17,18,19,20]},
+{d:2,s:7,e:8,n:"形势与政策",r:"江敏行楼508",t:"孙晓琳",w:[14]},
+{d:3,s:1,e:10,n:"劳动教育",r:"通识教学部安排",t:"王舒娅",w:[14]},
+{d:3,s:3,e:4,n:"计算机网络",r:"江敏行楼307",t:"毛振寰",w:[16,17,18,19,20]},
+{d:3,s:5,e:6,n:"大学生职业发展与就业指导",r:"江敏行楼508",t:"肖洋琼",w:[6,7,8,9,10,11,12,13,15,16,18]},
+{d:3,s:7,e:8,n:"大学信息技术",r:"江敏行楼408",t:"吴楠",w:[11]},
+{d:4,s:1,e:2,n:"思想道德与法治",r:"江创新楼206",t:"孙晓琳",w:[6,7,8,9,10,11,12,13,15,16,17,18,19,20]},
+{d:4,s:1,e:10,n:"劳动教育",r:"通识教学部安排",t:"王舒娅",w:[14]},
+{d:4,s:3,e:4,n:"大学信息技术",r:"江尚智楼306",t:"吴楠",w:[9,10,11]},
+{d:5,s:3,e:4,n:"大学信息技术",r:"江尚智楼202",t:"吴楠",w:[6,7,8,9,10,12,13,15,16,17,19,20]},
+{d:5,s:5,e:6,n:"体育1",r:"江运动场",t:"蔡德春",w:[6,7,8,9,10,11,12,13,15,16,17,19,20]}
+];
+const colors=["c1","c2","c3","c4","c5","c6","c7"],cmap={};
+courses.forEach(c=>{if(!cmap[c.n])cmap[c.n]=colors[Object.keys(cmap).length%7]});
+
+let TODAY,cur,inTerm,w,todayDow;
+function locateToday(){
+ TODAY=new Date();TODAY.setHours(0,0,0,0);
+ cur=Math.floor((TODAY-FIRST)/6048e5)+1;
+ inTerm=cur>=1&&cur<=TOTAL;
+ todayDow=(TODAY.getDay()+6)%7+1;
+ w=Math.min(Math.max(inTerm?cur:(cur<1?1:TOTAL),1),TOTAL);
+}
+locateToday();
+
+function setWeek(x){w=Math.min(Math.max(x,1),TOTAL);render(false)}
+function goToday(){
+ locateToday();
+ render(true);
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+function blocksOf(d){
+ const act=courses.filter(c=>c.d===d&&c.w.includes(w));
+ return act.filter(c=>!act.some(o=>o!==c&&o.n===c.n&&o.s<=c.s&&o.e>=c.e&&(o.e-o.s)>(c.e-c.s)));
+}
+function render(){
+ document.getElementById("wk").textContent=`第 ${w} 周`;
+ const tip=document.getElementById("tip");
+ if(inTerm)tip.textContent=`今天 ${TODAY.getMonth()+1}月${TODAY.getDate()}日 · 第${cur}周 星期${"日一二三四五六"[TODAY.getDay()]}`;
+ else if(cur<1)tip.textContent=`距开学还有 ${Math.ceil((FIRST-TODAY)/864e5)} 天`;
+ else tip.textContent=`本学期已结束 🎉`;
+ const mon=new Date(FIRST);mon.setDate(mon.getDate()+(w-1)*7);
+ const days=["一","二","三","四","五","六","日"],dates=[];
+ for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(d.getDate()+i);dates.push(`${d.getMonth()+1}/${d.getDate()}`)}
+ const isTodayWeek=w===cur;
+ let h=`<table><tr><th style="width:30px">节</th>`;
+ days.forEach((n,i)=>h+=`<th class="${isTodayWeek&&todayDow===i+1?"today now":""}">周${n}<br><span class="dt">${dates[i]}</span></th>`);
+ h+="</tr>";
+ const blockMap={},covered={};
+ for(let d=1;d<=7;d++){
+  blockMap[d]={};
+  blocksOf(d).forEach(c=>blockMap[d][c.s]=c);
+  for(const c of blocksOf(d))for(let s=c.s+1;s<=c.e;s++)covered[d+"_"+s]=true;
+ }
+ for(let s=1;s<=10;s++){
+  h+=`<tr><td class="sec"><div class="no">${s}</div></td>`;
+  for(let d=1;d<=7;d++){
+   if(covered[d+"_"+s])continue;
+   const c=blockMap[d][s];
+   const span=c?c.e-c.s+1:1;
+   h+=`<td class="${isTodayWeek&&todayDow===d?"today":""}" ${span>1?`rowspan="${span}"`:""}>`+
+     (c?`<div class="c ${cmap[c.n]}"><b>${c.n}</b><span>${TIMES[c.s-1]}~${ENDTIME[c.e]}</span><span>${c.r}</span><span>${c.t}</span></div>`:"")+`</td>`;
+  }
+  h+="</tr>";
+ }
+ h+="</table>";
+ if(!courses.some(c=>c.w.includes(w)))h+=`<div class="empty">本周没课，好好休息 🎉</div>`;
+ document.getElementById("grid").innerHTML=h;
+}
+render();
+</script></body></html>
