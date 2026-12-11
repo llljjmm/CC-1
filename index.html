@@ -1,10 +1,70 @@
-<!DOCTYPE html>
-<html>
-	<head>
-		<meta charset="utf-8">
-		<title></title>
-	</head>
-	<body>
-		<h1>现在是5点43分</h1>
-	</body>
-</html>
+<!DOCTYPE html><html lang="zh"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的课表</title><style>
+body{font-family:system-ui;margin:0;background:#f0f2f5}
+h1{font-size:18px;text-align:center;padding:12px;margin:0;background:#4a7dbe;color:#fff;position:sticky;top:0}
+.bar{display:flex;align-items:center;justify-content:center;gap:12px;padding:10px;background:#fff;position:sticky;top:44px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+button{border:none;background:#4a7dbe;color:#fff;border-radius:6px;padding:6px 14px;font-size:15px}
+table{border-collapse:collapse;width:100%;background:#fff;table-layout:fixed}
+th,td{border:1px solid #ddd;font-size:11px;padding:4px 2px;text-align:center;vertical-align:top;height:44px}
+th{background:#eef3fa;font-size:12px}
+.today{background:#ffe9c8}
+.c{border-radius:6px;padding:3px;color:#fff;font-size:10px;line-height:1.4}
+.c1{background:#e74c3c}.c2{background:#e67e22}.c3{background:#8e44ad}.c4{background:#16a085}.c5{background:#2980b9}.c6{background:#27ae60}.c7{background:#d35400}
+.empty{text-align:center;padding:30px;color:#999;font-size:14px}
+</style></head><body>
+<h1 id="title"></h1>
+<div class="bar"><button onclick="setWeek(w-1)">←</button><b id="wk"></b><button onclick="setWeek(w+1)">→</button></div>
+<div id="grid"></div>
+<script>
+const FIRST=new Date(2026,7,31), TOTAL=20; // 第一周周一 2026-08-31，共20周
+const courses=[
+{d:1,s:1,e:2,n:"python程序设计",r:"江尚智楼306",t:"庄芳芳",w:[19,20]},
+{d:1,s:1,e:4,n:"python程序设计",r:"江尚智楼306",t:"庄芳芳",w:[7,8,9,10,11,12,13,15,16,17,18]},
+{d:2,s:1,e:2,n:"形势与政策",r:"江创新楼306",t:"孙晓琳",w:[15]},
+{d:2,s:3,e:4,n:"思想道德与法治",r:"江敏行楼508",t:"孙晓琳",w:[7,8,9,10,11,12]},
+{d:2,s:3,e:4,n:"大学生心理健康教育",r:"江创新楼307",t:"杨彦川",w:[13,15]},
+{d:2,s:5,e:8,n:"计算机网络",r:"江敏行楼307",t:"毛振寰",w:[7,8,9,10,11,12,13,15,16,17,18,19,20]},
+{d:2,s:7,e:8,n:"形势与政策",r:"江敏行楼508",t:"孙晓琳",w:[14]},
+{d:3,s:1,e:10,n:"劳动教育",r:"通识教学部安排",t:"王舒娅",w:[14]},
+{d:3,s:3,e:4,n:"计算机网络",r:"江敏行楼307",t:"毛振寰",w:[16,17,18,19,20]},
+{d:3,s:5,e:6,n:"大学生职业发展与就业指导",r:"江敏行楼508",t:"肖洋琼",w:[6,7,8,9,10,11,12,13,15,16,18]},
+{d:3,s:7,e:8,n:"大学信息技术",r:"江敏行楼408",t:"吴楠",w:[11]},
+{d:4,s:1,e:2,n:"思想道德与法治",r:"江创新楼206",t:"孙晓琳",w:[6,7,8,9,10,11,12,13,15,16,17,18,19,20]},
+{d:4,s:1,e:10,n:"劳动教育",r:"通识教学部安排",t:"王舒娅",w:[14]},
+{d:4,s:3,e:4,n:"大学信息技术",r:"江尚智楼306",t:"吴楠",w:[9,10,11]},
+{d:5,s:3,e:4,n:"大学信息技术",r:"江尚智楼202",t:"吴楠",w:[6,7,8,9,10,12,13,15,16,17,19,20]},
+{d:5,s:5,e:6,n:"体育1",r:"江运动场",t:"蔡德春",w:[6,7,8,9,10,11,12,13,15,16,17,19,20]}
+];
+const colors=["c1","c2","c3","c4","c5","c6","c7"], cmap={};
+courses.forEach(c=>{if(!cmap[c.n])cmap[c.n]=colors[Object.keys(cmap).length%7]});
+function curWeek(){const d=new Date();return Math.floor((new Date(d.getFullYear(),d.getMonth(),d.getDate())-FIRST)/6048e5)+1}
+let w=Math.min(Math.max(curWeek(),1),TOTAL);
+function setWeek(x){w=Math.min(Math.max(x,1),TOTAL);render()}
+function render(){
+ document.getElementById("wk").textContent=`第 ${w} 周（共${TOTAL}周）`;
+ const today=(new Date().getDay()+6)%7+1;
+ const mon=new Date(FIRST);mon.setDate(mon.getDate()+(w-1)*7);
+ const days=["周一","周二","周三","周四","周五","周六","周日"],dates=[];
+ for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(d.getDate()+i);dates.push(`${d.getMonth()+1}/${d.getDate()}`)}
+ let h=`<table><tr><th style="width:34px">节</th>`;
+ days.forEach((n,i)=>h+=`<th class="${w===curWeek()&&today===i+1?"today":""}">${n}<br>${dates[i]}</th>`);
+ h+="</tr>";
+ for(let s=1;s<=10;s++){
+  h+=`<tr><td>${s}</td>`;
+  for(let d=1;d<=7;d++){
+   const list=courses.filter(c=>c.d===d&&c.w.includes(w)&&s>=c.s&&s<=c.e);
+   const uniq=[];list.forEach(c=>{if(!uniq.find(u=>u.n===c.n&&u.r===c.r))uniq.push(c)});
+   const show=uniq.length&&(s===uniq[0].s||s===Math.min(uniq[0].e,Math.floor((uniq[0].s+uniq[0].e)/2)+1));
+   h+=`<td class="${w===curWeek()&&today===d?"today":""}">`+
+     (show?uniq.map(c=>`<div class="c ${cmap[c.n]}">${c.n}<br>${c.r}<br>${c.t}</div>`).join(""):"")+`</td>`;
+  }
+  h+="</tr>";
+ }
+ h+="</table>";
+ if(!courses.some(c=>c.w.includes(w)))h+=`<div class="empty">本周没课，好好休息 🎉</div>`;
+ h+=`<div class="empty" style="font-size:11px">另：军事理论/职业美育/创新创业教育/国家安全教育/军事技能训练/大学国文(上) 为不排课时间课程</div>`;
+ document.getElementById("grid").innerHTML=h;
+}
+render();
+</script></body></html>
