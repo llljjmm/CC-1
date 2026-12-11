@@ -1,70 +1,556 @@
-<!DOCTYPE html><html lang="zh"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>我的课表</title><style>
-body{font-family:system-ui;margin:0;background:#f0f2f5}
-h1{font-size:18px;text-align:center;padding:12px;margin:0;background:#4a7dbe;color:#fff;position:sticky;top:0}
-.bar{display:flex;align-items:center;justify-content:center;gap:12px;padding:10px;background:#fff;position:sticky;top:44px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
-button{border:none;background:#4a7dbe;color:#fff;border-radius:6px;padding:6px 14px;font-size:15px}
-table{border-collapse:collapse;width:100%;background:#fff;table-layout:fixed}
-th,td{border:1px solid #ddd;font-size:11px;padding:4px 2px;text-align:center;vertical-align:top;height:44px}
-th{background:#eef3fa;font-size:12px}
-.today{background:#ffe9c8}
-.c{border-radius:6px;padding:3px;color:#fff;font-size:10px;line-height:1.4}
-.c1{background:#e74c3c}.c2{background:#e67e22}.c3{background:#8e44ad}.c4{background:#16a085}.c5{background:#2980b9}.c6{background:#27ae60}.c7{background:#d35400}
-.empty{text-align:center;padding:30px;color:#999;font-size:14px}
-</style></head><body>
-<h1 id="title"></h1>
-<div class="bar"><button onclick="setWeek(w-1)">←</button><b id="wk"></b><button onclick="setWeek(w+1)">→</button></div>
-<div id="grid"></div>
-<script>
-const FIRST=new Date(2026,7,31), TOTAL=20; // 第一周周一 2026-08-31，共20周
-const courses=[
-{d:1,s:1,e:2,n:"python程序设计",r:"江尚智楼306",t:"庄芳芳",w:[19,20]},
-{d:1,s:1,e:4,n:"python程序设计",r:"江尚智楼306",t:"庄芳芳",w:[7,8,9,10,11,12,13,15,16,17,18]},
-{d:2,s:1,e:2,n:"形势与政策",r:"江创新楼306",t:"孙晓琳",w:[15]},
-{d:2,s:3,e:4,n:"思想道德与法治",r:"江敏行楼508",t:"孙晓琳",w:[7,8,9,10,11,12]},
-{d:2,s:3,e:4,n:"大学生心理健康教育",r:"江创新楼307",t:"杨彦川",w:[13,15]},
-{d:2,s:5,e:8,n:"计算机网络",r:"江敏行楼307",t:"毛振寰",w:[7,8,9,10,11,12,13,15,16,17,18,19,20]},
-{d:2,s:7,e:8,n:"形势与政策",r:"江敏行楼508",t:"孙晓琳",w:[14]},
-{d:3,s:1,e:10,n:"劳动教育",r:"通识教学部安排",t:"王舒娅",w:[14]},
-{d:3,s:3,e:4,n:"计算机网络",r:"江敏行楼307",t:"毛振寰",w:[16,17,18,19,20]},
-{d:3,s:5,e:6,n:"大学生职业发展与就业指导",r:"江敏行楼508",t:"肖洋琼",w:[6,7,8,9,10,11,12,13,15,16,18]},
-{d:3,s:7,e:8,n:"大学信息技术",r:"江敏行楼408",t:"吴楠",w:[11]},
-{d:4,s:1,e:2,n:"思想道德与法治",r:"江创新楼206",t:"孙晓琳",w:[6,7,8,9,10,11,12,13,15,16,17,18,19,20]},
-{d:4,s:1,e:10,n:"劳动教育",r:"通识教学部安排",t:"王舒娅",w:[14]},
-{d:4,s:3,e:4,n:"大学信息技术",r:"江尚智楼306",t:"吴楠",w:[9,10,11]},
-{d:5,s:3,e:4,n:"大学信息技术",r:"江尚智楼202",t:"吴楠",w:[6,7,8,9,10,12,13,15,16,17,19,20]},
-{d:5,s:5,e:6,n:"体育1",r:"江运动场",t:"蔡德春",w:[6,7,8,9,10,11,12,13,15,16,17,19,20]}
-];
-const colors=["c1","c2","c3","c4","c5","c6","c7"], cmap={};
-courses.forEach(c=>{if(!cmap[c.n])cmap[c.n]=colors[Object.keys(cmap).length%7]});
-function curWeek(){const d=new Date();return Math.floor((new Date(d.getFullYear(),d.getMonth(),d.getDate())-FIRST)/6048e5)+1}
-let w=Math.min(Math.max(curWeek(),1),TOTAL);
-function setWeek(x){w=Math.min(Math.max(x,1),TOTAL);render()}
-function render(){
- document.getElementById("wk").textContent=`第 ${w} 周（共${TOTAL}周）`;
- const today=(new Date().getDay()+6)%7+1;
- const mon=new Date(FIRST);mon.setDate(mon.getDate()+(w-1)*7);
- const days=["周一","周二","周三","周四","周五","周六","周日"],dates=[];
- for(let i=0;i<7;i++){const d=new Date(mon);d.setDate(d.getDate()+i);dates.push(`${d.getMonth()+1}/${d.getDate()}`)}
- let h=`<table><tr><th style="width:34px">节</th>`;
- days.forEach((n,i)=>h+=`<th class="${w===curWeek()&&today===i+1?"today":""}">${n}<br>${dates[i]}</th>`);
- h+="</tr>";
- for(let s=1;s<=10;s++){
-  h+=`<tr><td>${s}</td>`;
-  for(let d=1;d<=7;d++){
-   const list=courses.filter(c=>c.d===d&&c.w.includes(w)&&s>=c.s&&s<=c.e);
-   const uniq=[];list.forEach(c=>{if(!uniq.find(u=>u.n===c.n&&u.r===c.r))uniq.push(c)});
-   const show=uniq.length&&(s===uniq[0].s||s===Math.min(uniq[0].e,Math.floor((uniq[0].s+uniq[0].e)/2)+1));
-   h+=`<td class="${w===curWeek()&&today===d?"today":""}">`+
-     (show?uniq.map(c=>`<div class="c ${cmap[c.n]}">${c.n}<br>${c.r}<br>${c.t}</div>`).join(""):"")+`</td>`;
-  }
-  h+="</tr>";
- }
- h+="</table>";
- if(!courses.some(c=>c.w.includes(w)))h+=`<div class="empty">本周没课，好好休息 🎉</div>`;
- h+=`<div class="empty" style="font-size:11px">另：军事理论/职业美育/创新创业教育/国家安全教育/军事技能训练/大学国文(上) 为不排课时间课程</div>`;
- document.getElementById("grid").innerHTML=h;
-}
-render();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="zh">
+	<head>
+		<meta charset="UTF-8">
+		<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+		<title>我的课表</title>
+		<style>
+			* {
+				box-sizing: border-box
+			}
+
+			body {
+				font-family: system-ui, -apple-system, sans-serif;
+				margin: 0;
+				background: linear-gradient(180deg, #e8eef7 0%, #f5f6fa 100%);
+				min-height: 100vh;
+				color: #2c3e50
+			}
+
+			header {
+				background: linear-gradient(135deg, #4a7dbe 0%, #6a5acd 100%);
+				color: #fff;
+				padding: 16px 14px 20px;
+				border-radius: 0 0 20px 20px;
+				box-shadow: 0 4px 16px rgba(74, 125, 190, .3)
+			}
+
+			header .row {
+				display: flex;
+				justify-content: space-between;
+				align-items: flex-end;
+				gap: 8px
+			}
+
+			header h1 {
+				margin: 0;
+				font-size: 17px;
+				font-weight: 600;
+				letter-spacing: 1px;
+				white-space: nowrap
+			}
+
+			header .sub {
+				margin-top: 3px;
+				font-size: 11px;
+				opacity: .85
+			}
+
+			.tip {
+				font-size: 11px;
+				opacity: .95;
+				text-align: right;
+				white-space: nowrap;
+				padding-bottom: 2px
+			}
+
+			.bar {
+				position: sticky;
+				top: 0;
+				z-index: 9;
+				margin: -10px 10px 0;
+				background: rgba(255, 255, 255, .92);
+				backdrop-filter: blur(8px);
+				border-radius: 12px;
+				box-shadow: 0 3px 12px rgba(0, 0, 0, .08);
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				padding: 6px 8px
+			}
+
+			.bar b {
+				font-size: 14px
+			}
+
+			.bar .btns {
+				display: flex;
+				gap: 5px
+			}
+
+			button {
+				border: none;
+				background: linear-gradient(135deg, #4a7dbe, #6a5acd);
+				color: #fff;
+				height: 30px;
+				min-width: 34px;
+				border-radius: 9px;
+				font-size: 14px;
+				cursor: pointer;
+				box-shadow: 0 2px 6px rgba(74, 125, 190, .35)
+			}
+
+			.todaybtn {
+				padding: 0 10px;
+				font-size: 12px
+			}
+
+			button:active {
+				transform: scale(.92)
+			}
+
+			.wrap {
+				margin: 8px 10px 16px;
+				background: #fff;
+				border-radius: 14px;
+				box-shadow: 0 3px 14px rgba(0, 0, 0, .07);
+				padding: 5px
+			}
+
+			table {
+				border-collapse: separate;
+				border-spacing: 2px;
+				width: 100%;
+				table-layout: fixed
+			}
+
+			th {
+				font-size: 9px;
+				padding: 4px 0;
+				border-radius: 7px;
+				background: #f0f4fa;
+				color: #5a6b85;
+				font-weight: 600;
+				overflow: hidden
+			}
+
+			th .dt {
+				font-size: 8px;
+				color: #9aa7bd;
+				font-weight: 400
+			}
+
+			th.today {
+				background: linear-gradient(135deg, #ff9a56, #ff6b9d);
+				color: #fff
+			}
+
+			th.today .dt {
+				color: rgba(255, 255, 255, .85)
+			}
+
+			td {
+				height: clamp(42px, 5.8vh, 80px);
+				border-radius: 7px;
+				background: #f7f9fc;
+				text-align: center;
+				vertical-align: top;
+				padding: 0;
+				overflow: hidden
+			}
+
+			td.today {
+				background: #fff4e3;
+				box-shadow: inset 0 0 0 1.5px #ffc98a
+			}
+
+			td.sec {
+				background: transparent;
+				color: #b3bfd1;
+				padding-top: 4px;
+				width: 34px
+			}
+
+			td.sec .no {
+				font-size: 10px;
+				font-weight: 700
+			}
+
+			td.sec .tm {
+				display: block;
+				font-size: 6.5px;
+				color: #c9d1de
+			}
+
+			.c {
+				border-radius: 7px;
+				padding: 3px 1px;
+				color: #fff;
+				line-height: 1.45;
+				height: 100%;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				gap: 2px;
+				box-shadow: 0 2px 5px rgba(0, 0, 0, .15);
+				overflow: hidden;
+				text-align: center;
+				word-break: break-all
+			}
+
+			.c b {
+				font-size: 9px;
+				font-weight: 700
+			}
+
+			.c span {
+				opacity: .95;
+				font-size: 7px;
+				line-height: 1.3
+			}
+
+			.c1 {
+				background: linear-gradient(135deg, #ff6b6b, #ee5253)
+			}
+
+			.c2 {
+				background: linear-gradient(135deg, #ffa751, #e67e22)
+			}
+
+			.c3 {
+				background: linear-gradient(135deg, #a29bfe, #8e44ad)
+			}
+
+			.c4 {
+				background: linear-gradient(135deg, #1dd1a1, #10ac84)
+			}
+
+			.c5 {
+				background: linear-gradient(135deg, #54a0ff, #2e86de)
+			}
+
+			.c6 {
+				background: linear-gradient(135deg, #2ed573, #27ae60)
+			}
+
+			.c7 {
+				background: linear-gradient(135deg, #ff9f43, #d35400)
+			}
+
+			.empty {
+				text-align: center;
+				padding: 20px;
+				color: #b3bfd1;
+				font-size: 12px
+			}
+
+			.now {
+				animation: pulse 2s infinite
+			}
+
+			@keyframes pulse {
+
+				0%,
+				100% {
+					box-shadow: 0 0 0 0 rgba(255, 107, 157, .4)
+				}
+
+				50% {
+					box-shadow: 0 0 0 5px rgba(255, 107, 157, 0)
+				}
+			}
+
+			@media (min-width:480px) {
+				th {
+					font-size: 12px
+				}
+
+				th .dt {
+					font-size: 10px
+				}
+
+				td {
+					height: 6.2vh
+				}
+
+				.c b {
+					font-size: 11px
+				}
+
+				.c span {
+					font-size: 9px
+				}
+
+				td.sec {
+					width: 44px
+				}
+
+				td.sec .no {
+					font-size: 13px
+				}
+
+				td.sec .tm {
+					font-size: 8px
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<header>
+			<div class="row">
+				<div>
+					<h1><svg viewBox="0 0 24 24" style="width:22px;height:22px;vertical-align:-4px;margin-right:5px" fill="#e91e63"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zM5 8V6h14v2H5z"/><rect x="7" y="12" width="10" height="1.6"/><rect x="7" y="15" width="10" height="1.6"/><rect x="7" y="18" width="6" height="1.6"/></svg> 我的课表</h1>
+					<div class="sub">2026-2027学年 第1学期 · 计算机(中高)2611</div>
+				</div>
+				<div id="tip" class="tip"></div>
+			</div>
+		</header>
+		<div class="bar">
+			<div class="btns"><button class="barr" onclick="setWeek(w-1)">←</button></div>
+			<b id="wk"></b>
+			<div class="btns">
+				<button class="todaybtn" onclick="goToday()">今天</button>
+				<button class="barr" onclick="setWeek(w+1)">→</button>
+			</div>
+		</div>
+		<div class="wrap" id="grid"></div>
+		<script>
+			const FIRST = new Date(2026, 7, 31),
+				TOTAL = 20;
+			const TIMES = ["08:00", "08:55", "10:00", "10:55", "14:30", "15:25", "16:25", "17:15", "19:15", "20:01"];
+			const ENDTIME = {
+				1: "08:50",
+				2: "09:45",
+				3: "10:50",
+				4: "11:45",
+				5: "15:20",
+				6: "16:15",
+				7: "17:10",
+				8: "18:00",
+				9: "20:00",
+				10: "20:46"
+			};
+			const courses = [{
+					d: 1,
+					s: 1,
+					e: 2,
+					n: "python程序设计",
+					r: "尚智楼306",
+					t: "庄芳芳",
+					w: [19, 20]
+				},
+				{
+					d: 1,
+					s: 1,
+					e: 4,
+					n: "python程序设计",
+					r: "尚智楼306",
+					t: "庄芳芳",
+					w: [7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18]
+				},
+				{
+					d: 2,
+					s: 1,
+					e: 2,
+					n: "形势与政策",
+					r: "创新楼306",
+					t: "孙晓琳",
+					w: [15]
+				},
+				{
+					d: 2,
+					s: 3,
+					e: 4,
+					n: "思想道德与法治",
+					r: "敏行楼508",
+					t: "孙晓琳",
+					w: [7, 8, 9, 10, 11, 12]
+				},
+				{
+					d: 2,
+					s: 3,
+					e: 4,
+					n: "大学生心理健康教育",
+					r: "创新楼307",
+					t: "杨彦川",
+					w: [13, 15]
+				},
+				{
+					d: 2,
+					s: 5,
+					e: 8,
+					n: "计算机网络",
+					r: "敏行楼307",
+					t: "毛振寰",
+					w: [7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20]
+				},
+				{
+					d: 2,
+					s: 7,
+					e: 8,
+					n: "形势与政策",
+					r: "敏行楼508",
+					t: "孙晓琳",
+					w: [14]
+				},
+				{
+					d: 3,
+					s: 1,
+					e: 10,
+					n: "劳动教育",
+					r: "通识教学部安排",
+					t: "王舒娅",
+					w: [14]
+				},
+				{
+					d: 3,
+					s: 3,
+					e: 4,
+					n: "计算机网络",
+					r: "敏行楼307",
+					t: "毛振寰",
+					w: [16, 17, 18, 19, 20]
+				},
+				{
+					d: 3,
+					s: 5,
+					e: 6,
+					n: "大学生职业发展与就业指导",
+					r: "敏行楼508",
+					t: "肖洋琼",
+					w: [6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 18]
+				},
+				{
+					d: 3,
+					s: 7,
+					e: 8,
+					n: "大学信息技术",
+					r: "敏行楼408",
+					t: "吴楠",
+					w: [11]
+				},
+				{
+					d: 4,
+					s: 1,
+					e: 2,
+					n: "思想道德与法治",
+					r: "创新楼206",
+					t: "孙晓琳",
+					w: [6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 20]
+				},
+				{
+					d: 4,
+					s: 1,
+					e: 10,
+					n: "劳动教育",
+					r: "通识教学部安排",
+					t: "王舒娅",
+					w: [14]
+				},
+				{
+					d: 4,
+					s: 3,
+					e: 4,
+					n: "大学信息技术",
+					r: "尚智楼306",
+					t: "吴楠",
+					w: [9, 10, 11]
+				},
+				{
+					d: 5,
+					s: 3,
+					e: 4,
+					n: "大学信息技术",
+					r: "尚智楼202",
+					t: "吴楠",
+					w: [6, 7, 8, 9, 10, 12, 13, 15, 16, 17, 19, 20]
+				},
+				{
+					d: 5,
+					s: 5,
+					e: 6,
+					n: "体育1",
+					r: "运动场",
+					t: "蔡德春",
+					w: [6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 19, 20]
+				}
+			];
+			const colors = ["c1", "c2", "c3", "c4", "c5", "c6", "c7"],
+				cmap = {};
+			courses.forEach(c => {
+				if (!cmap[c.n]) cmap[c.n] = colors[Object.keys(cmap).length % 7]
+			});
+
+			let TODAY, cur, inTerm, w, todayDow;
+
+			function locateToday() {
+				TODAY = new Date();
+				TODAY.setHours(0, 0, 0, 0);
+				cur = Math.floor((TODAY - FIRST) / 6048e5) + 1;
+				inTerm = cur >= 1 && cur <= TOTAL;
+				todayDow = (TODAY.getDay() + 6) % 7 + 1;
+				w = Math.min(Math.max(inTerm ? cur : (cur < 1 ? 1 : TOTAL), 1), TOTAL);
+			}
+			locateToday();
+
+			function setWeek(x) {
+				w = Math.min(Math.max(x, 1), TOTAL);
+				render(false)
+			}
+
+			function goToday() {
+				locateToday();
+				render(true);
+				window.scrollTo({
+					top: 0,
+					behavior: "smooth"
+				});
+			}
+
+			function blocksOf(d) {
+				const act = courses.filter(c => c.d === d && c.w.includes(w));
+				return act.filter(c => !act.some(o => o !== c && o.n === c.n && o.s <= c.s && o.e >= c.e && (o.e - o.s) > (c.e -
+					c.s)));
+			}
+
+			function render() {
+				document.getElementById("wk").textContent = `第 ${w} 周`;
+				const tip = document.getElementById("tip");
+				if (inTerm) tip.textContent =
+					`今天 ${TODAY.getMonth()+1}月${TODAY.getDate()}日·第${cur}周 星期${"日一二三四五六"[TODAY.getDay()]}`;
+				else if (cur < 1) tip.textContent = `距开学还有 ${Math.ceil((FIRST-TODAY)/864e5)} 天`;
+				else tip.textContent = `本学期已结束 🎉`;
+				const mon = new Date(FIRST);
+				mon.setDate(mon.getDate() + (w - 1) * 7);
+				const days = ["一", "二", "三", "四", "五", "六", "日"],
+					dates = [];
+				for (let i = 0; i < 7; i++) {
+					const d = new Date(mon);
+					d.setDate(d.getDate() + i);
+					dates.push(`${d.getMonth()+1}/${d.getDate()}`)
+				}
+				const isTodayWeek = w === cur;
+				let h = `<table><tr><th style="width:34px">节</th>`;
+				days.forEach((n, i) => h +=
+					`<th class="${isTodayWeek&&todayDow===i+1?"today now":""}">周${n}<br><span class="dt">${dates[i]}</span></th>`
+					);
+				h += "</tr>";
+				const blockMap = {},
+					covered = {};
+				for (let d = 1; d <= 7; d++) {
+					blockMap[d] = {};
+					blocksOf(d).forEach(c => blockMap[d][c.s] = c);
+					for (const c of blocksOf(d))
+						for (let s = c.s + 1; s <= c.e; s++) covered[d + "_" + s] = true;
+				}
+				for (let s = 1; s <= 10; s++) {
+					h += `<tr><td class="sec"><div class="no">${s}</div><div class="tm">${TIMES[s-1]}</div></td>`;
+					for (let d = 1; d <= 7; d++) {
+						if (covered[d + "_" + s]) continue;
+						const c = blockMap[d][s];
+						const span = c ? c.e - c.s + 1 : 1;
+						h += `<td class="${isTodayWeek&&todayDow===d?"today":""}" ${span>1?`rowspan="${span}"`:""}>` +
+							(c ? `<div class="c ${cmap[c.n]}"><b>${c.n}</b><span>${TIMES[c.s-1]}~${ENDTIME[c.e]}</span><span>${c.r}</span><span>${c.t}</span></div>` :
+								"") + `</td>`;
+					}
+					h += "</tr>";
+				}
+				h += "</table>";
+				if (!courses.some(c => c.w.includes(w))) h += `<div class="empty">本周没课，好好休息 🎉</div>`;
+				document.getElementById("grid").innerHTML = h;
+			}
+			render();
+		</script>
+	</body>
+</html>
